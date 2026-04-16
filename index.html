@@ -1,0 +1,383 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Tarefas — MVC</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet" />
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg:        #0e0f13;
+      --surface:   #16181f;
+      --border:    #252730;
+      --accent:    #c8f135;
+      --accent-dim:#8aaa20;
+      --muted:     #4a4d5c;
+      --text:      #e8eaf0;
+      --text-dim:  #7a7d8e;
+      --danger:    #ff5c5c;
+      --radius:    12px;
+      --font:      'Syne', sans-serif;
+      --mono:      'DM Mono', monospace;
+    }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--font);
+      min-height: 100vh;
+      display: flex;
+      align-items: flex-start;
+      justify-content: center;
+      padding: 48px 16px 80px;
+    }
+
+    /* Fundo com grid sutil */
+    body::before {
+      content: '';
+      position: fixed;
+      inset: 0;
+      background-image:
+        linear-gradient(var(--border) 1px, transparent 1px),
+        linear-gradient(90deg, var(--border) 1px, transparent 1px);
+      background-size: 48px 48px;
+      opacity: 0.3;
+      pointer-events: none;
+    }
+
+    .container {
+      width: 100%;
+      max-width: 640px;
+      position: relative;
+    }
+
+    /* Header */
+    header {
+      margin-bottom: 36px;
+    }
+
+    .label-top {
+      font-size: 11px;
+      letter-spacing: .2em;
+      text-transform: uppercase;
+      color: var(--accent);
+      font-family: var(--mono);
+      margin-bottom: 8px;
+    }
+
+    h1 {
+      font-size: clamp(2rem, 8vw, 3.5rem);
+      font-weight: 800;
+      line-height: 1;
+      letter-spacing: -.02em;
+    }
+
+    h1 span {
+      color: var(--accent);
+    }
+
+    .header-sub {
+      margin-top: 10px;
+      color: var(--text-dim);
+      font-size: 14px;
+      font-family: var(--mono);
+    }
+
+    /* Formulário */
+    .form-wrapper {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 20px;
+      margin-bottom: 24px;
+      display: flex;
+      gap: 10px;
+    }
+
+    #input-descricao {
+      flex: 1;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      color: var(--text);
+      font-family: var(--font);
+      font-size: 15px;
+      padding: 12px 16px;
+      outline: none;
+      transition: border-color .2s;
+    }
+
+    #input-descricao::placeholder { color: var(--muted); }
+    #input-descricao:focus { border-color: var(--accent); }
+
+    .btn-add {
+      background: var(--accent);
+      color: #0e0f13;
+      border: none;
+      border-radius: 8px;
+      font-family: var(--font);
+      font-weight: 700;
+      font-size: 14px;
+      padding: 12px 20px;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: background .15s, transform .1s;
+    }
+
+    .btn-add:hover  { background: #d9ff4a; }
+    .btn-add:active { transform: scale(.97); }
+
+    /* Toolbar */
+    .toolbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 12px;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+
+    .filtros {
+      display: flex;
+      gap: 4px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 4px;
+    }
+
+    .filtro-btn {
+      background: transparent;
+      border: none;
+      border-radius: 6px;
+      color: var(--text-dim);
+      font-family: var(--font);
+      font-size: 13px;
+      font-weight: 600;
+      padding: 6px 14px;
+      cursor: pointer;
+      transition: background .15s, color .15s;
+    }
+
+    .filtro-btn:hover { color: var(--text); }
+    .filtro-btn.ativo { background: var(--accent); color: #0e0f13; }
+
+    #contador {
+      font-family: var(--mono);
+      font-size: 12px;
+      color: var(--text-dim);
+    }
+
+    #btn-limpar-concluidas {
+      background: transparent;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      color: var(--text-dim);
+      font-family: var(--font);
+      font-size: 12px;
+      font-weight: 600;
+      padding: 6px 14px;
+      cursor: pointer;
+      transition: border-color .15s, color .15s;
+    }
+
+    #btn-limpar-concluidas:hover:not(:disabled) {
+      border-color: var(--danger);
+      color: var(--danger);
+    }
+
+    #btn-limpar-concluidas:disabled {
+      opacity: .35;
+      cursor: default;
+    }
+
+    /* Lista */
+    #lista-tarefas {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .tarefa-item {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 14px 16px;
+      animation: entrar .25s ease both;
+      transition: border-color .2s;
+    }
+
+    .tarefa-item:hover { border-color: #353744; }
+    .tarefa-item.concluida { opacity: .55; }
+
+    @keyframes entrar {
+      from { opacity: 0; transform: translateY(-8px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+
+    @keyframes sair {
+      from { opacity: 1; transform: translateX(0); max-height: 80px; }
+      to   { opacity: 0; transform: translateX(24px); max-height: 0; padding: 0; margin: 0; }
+    }
+
+    .tarefa-item.removendo {
+      animation: sair .25s ease forwards;
+    }
+
+    .btn-toggle {
+      flex-shrink: 0;
+      width: 26px;
+      height: 26px;
+      border-radius: 50%;
+      border: 2px solid var(--border);
+      background: transparent;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: border-color .15s, background .15s;
+      color: transparent;
+    }
+
+    .btn-toggle svg { width: 13px; height: 13px; }
+
+    .btn-toggle:hover {
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+
+    .concluida .btn-toggle {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #0e0f13;
+    }
+
+    .tarefa-texto {
+      flex: 1;
+      font-size: 15px;
+      line-height: 1.4;
+      word-break: break-word;
+    }
+
+    .concluida .tarefa-texto {
+      text-decoration: line-through;
+      color: var(--text-dim);
+    }
+
+    .tarefa-data {
+      font-family: var(--mono);
+      font-size: 11px;
+      color: var(--muted);
+      flex-shrink: 0;
+    }
+
+    .btn-editar,
+    .btn-remover {
+      flex-shrink: 0;
+      background: transparent;
+      border: none;
+      cursor: pointer;
+      padding: 4px;
+      border-radius: 6px;
+      color: var(--muted);
+      display: flex;
+      transition: color .15s, background .15s;
+      opacity: 0;
+    }
+
+    .tarefa-item:hover .btn-editar,
+    .tarefa-item:hover .btn-remover { opacity: 1; }
+
+    .btn-editar svg, .btn-remover svg { width: 16px; height: 16px; }
+
+    .btn-editar:hover  { color: var(--accent); background: rgba(200,241,53,.08); }
+    .btn-remover:hover { color: var(--danger);  background: rgba(255,92,92,.08); }
+
+    /* Edição inline */
+    .input-edicao {
+      flex: 1;
+      background: var(--bg);
+      border: 1px solid var(--accent);
+      border-radius: 6px;
+      color: var(--text);
+      font-family: var(--font);
+      font-size: 15px;
+      padding: 4px 10px;
+      outline: none;
+    }
+
+    /* Empty state */
+    #empty-state {
+      text-align: center;
+      padding: 48px 0;
+      color: var(--muted);
+    }
+
+    #empty-state .emoji { font-size: 2.5rem; margin-bottom: 12px; }
+    #empty-state p { font-size: 14px; font-family: var(--mono); }
+
+    /* Toast */
+    .toast-erro {
+      position: fixed;
+      bottom: 24px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: var(--danger);
+      color: #fff;
+      font-family: var(--font);
+      font-weight: 600;
+      font-size: 14px;
+      padding: 12px 24px;
+      border-radius: 8px;
+      animation: entrar .2s ease;
+      z-index: 999;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <p class="label-top">MVC + localStorage</p>
+      <h1>Minhas<br/><span>Tarefas</span></h1>
+      <p class="header-sub">// gerenciador de to-dos</p>
+    </header>
+
+    <form id="form-tarefa" class="form-wrapper">
+      <input
+        id="input-descricao"
+        type="text"
+        placeholder="Nova tarefa…"
+        autocomplete="off"
+        maxlength="200"
+      />
+      <button type="submit" class="btn-add">+ Adicionar</button>
+    </form>
+
+    <div class="toolbar">
+      <div class="filtros">
+        <button class="filtro-btn ativo" data-filtro="todas">Todas</button>
+        <button class="filtro-btn" data-filtro="pendentes">Pendentes</button>
+        <button class="filtro-btn" data-filtro="concluidas">Concluídas</button>
+      </div>
+      <span id="contador">0 pendentes</span>
+      <button id="btn-limpar-concluidas" disabled>Limpar concluídas</button>
+    </div>
+
+    <ul id="lista-tarefas"></ul>
+
+    <div id="empty-state">
+      <div class="emoji">✦</div>
+      <p>Nenhuma tarefa aqui.</p>
+    </div>
+  </div>
+
+  <script type="module" src="./main.js"></script>
+</body>
+</html>

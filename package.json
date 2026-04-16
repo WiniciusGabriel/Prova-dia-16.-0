@@ -1,0 +1,13 @@
+{
+  "name": "crud-tarefas-mvc",
+  "version": "1.0.0",
+  "description": "CRUD de Tarefas com arquitetura MVC, ES6 Modules e localStorage",
+  "type": "module",
+  "main": "main.mjs",
+  "scripts": {
+    "start": "npx serve ."
+  },
+  "keywords": ["mvc", "crud", "localStorage", "es6-modules"],
+  "author": "",
+  "license": "MIT"
+}
